@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiny WebP – Relationship Cues</title>
+<style>
+:root{--bg:#F7FAFC;--card:#fff;--ink:#1F2937;--mut:#5B6B7C;--line:#DCE5EC;--acc:#0B7A6B;--accT:#fff;--bad:#B42318;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1720;--card:#16212D;--ink:#E6EDF3;--mut:#9AABBC;--line:#26364A;--acc:#3FC1AE;--accT:#06231E;--bad:#FF8A80}}
+:root[data-theme="dark"]{--bg:#0F1720;--card:#16212D;--ink:#E6EDF3;--mut:#9AABBC;--line:#26364A;--acc:#3FC1AE;--accT:#06231E;--bad:#FF8A80}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:1.3rem;margin:0 0 4px}p.s{color:var(--mut);margin:0 0 14px;font-size:.92rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--mut)}
+.drop.on{border-color:var(--acc);color:var(--ink)}
+.ph,.pr{display:grid;grid-template-columns:repeat(4,1fr) 38px;gap:6px;align-items:center}.ph span{font-size:.75rem;color:var(--mut)}.pr{margin-top:6px}.pr button{padding:8px 0;background:transparent;color:var(--bad);border:1px solid var(--line)}
+label{font-size:.82rem;color:var(--mut);display:block}
+input[type=number]{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:1rem}
+button,a.btn{background:var(--acc);color:var(--accT);border:0;border-radius:8px;padding:9px 14px;font-size:.95rem;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:var(--line);flex:none}
+.inf{flex:1;min-width:0;font-size:.88rem}.inf b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ok{color:var(--acc)}.bad{color:var(--bad)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<main>
+<h1>Tiny WebP – Relationship Cues</h1>
+<p class="s">Image daalo → har image ≤ limit KB ki WebP ban jayegi → download karke Blogger mein upload karo. Sab kuch tumhare browser mein hota hai, original file kahin upload nahi hoti aur tumhare paas safe rehti hai.</p>
+
+<div class="box">
+<div class="top"><b>Sizes (har image in sab size mein banegi)</b></div>
+<div class="ph"><span>Max KB</span><span>Max width</span><span>Min width</span><span>Quality floor</span><span></span></div>
+<div id="presets"></div>
+<button id="add" type="button" style="margin-top:8px">+ Naya size jodo</button>
+<p class="s" style="margin:8px 0 0">Settings apne aap is browser mein save ho jati hain.</p>
+</div>
+
+<div class="drop" id="drop">Yahan image drop karo ya tap karke chuno<br><small>JPG, PNG, WebP, BMP · kai images ek saath</small></div>
+<input type="file" id="file" accept="image/*" multiple hidden>
+
+<div class="box" id="out" hidden>
+<div class="top"><b id="sum"></b><button id="all">Sab download karo</button></div>
+<div id="list"></div>
+</div>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)};
+var results=[],KEY='twrc_presets_v1',DEF=[{kb:9,mw:800,nw:400,qf:50}];
+function loadP(){try{var p=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(p)&&p.length)return p}catch(e){}return DEF.map(function(x){return Object.assign({},x)})}
+function saveP(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+var P=loadP();
+function clamp(v,lo,hi,d){v=parseInt(v,10);return isNaN(v)?d:Math.min(hi,Math.max(lo,v))}
+function renderP(){
+  var box=$('presets');box.innerHTML='';
+  P.forEach(function(p,i){
+    var r=document.createElement('div');r.className='pr';
+    [['kb',3,500],['mw',200,3000],['nw',100,3000],['qf',10,90]].forEach(function(f){
+      var inp=document.createElement('input');inp.type='number';inp.min=f[1];inp.max=f[2];inp.value=p[f[0]];
+      inp.onchange=function(){p[f[0]]=clamp(inp.value,f[1],f[2],p[f[0]]);inp.value=p[f[0]];saveP()};r.appendChild(inp)});
+    var x=document.createElement('button');x.type='button';x.textContent='✕';x.title='Hatao';
+    x.onclick=function(){if(P.length>1){P.splice(i,1);saveP();renderP()}};r.appendChild(x);box.appendChild(r)});
+}
+$('add').onclick=function(){var l=P[P.length-1];P.push({kb:l.kb*2,mw:l.mw,nw:l.nw,qf:l.qf});saveP();renderP()};
+function blobOf(c,q){return new Promise(function(r){c.toBlob(r,'image/webp',q/100)})}
+function draw(img,w,h){var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,w,h);return c}
+/* highest quality in [lo,hi] that fits maxB; returns {fit,small} */
+async function search(c,lo,hi,maxB){
+  var small=await blobOf(c,lo);
+  if(!small||small.type!=='image/webp')return{fit:null,small:null};
+  if(small.size>maxB)return{fit:null,small:small};
+  var top=await blobOf(c,hi);
+  if(top&&top.size<=maxB)return{fit:top,small:small};
+  var found=small;
+  for(var i=0;i<7;i++){
+    var mid=Math.round((lo+hi)/2);if(mid<=lo||mid>=hi)break;
+    var b=await blobOf(c,mid);
+    if(b&&b.size<=maxB){found=b;lo=mid}else hi=mid;
+  }
+  return{fit:found,small:small};
+}
+/* same strategy as the WP plugin: shrink width first (to min), then lower quality, then shrink further */
+async function compress(img,o){
+  var maxB=o.kb*1024,sw=img.naturalWidth,sh=img.naturalHeight,ratio=sh/sw;
+  var w=Math.min(sw,o.mw),minW=Math.min(w,o.nw),best=null,H=function(x){return Math.max(1,Math.round(x*ratio))};
+  function keep(s,w){if(s&&(!best||s.size<best.blob.size))best={blob:s,w:w,h:H(w)}}
+  for(;;){
+    var r=await search(draw(img,w,H(w)),o.qf,85,maxB);keep(r.small,w);
+    if(r.fit)return{blob:r.fit,w:w,h:H(w)};
+    if(w<=minW)break;
+    w=Math.max(minW,Math.round(w*.9));
+  }
+  w=minW;
+  for(;;){
+    var r2=await search(draw(img,w,H(w)),5,Math.max(6,o.qf),maxB);keep(r2.small,w);
+    if(r2.fit)return{blob:r2.fit,w:w,h:H(w)};
+    if(w<=120)break;
+    w=Math.max(120,Math.round(w*.88));
+  }
+  return best;
+}
+function load(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),i=new Image();i.onload=function(){URL.revokeObjectURL(u);res(i)};i.onerror=rej;i.src=u})}
+function save(r){var a=document.createElement('a');a.href=r.url;a.download=r.name;document.body.appendChild(a);a.click();a.remove()}
+async function run(files){
+  $('out').hidden=false;
+  for(var f of files){
+    var img;try{img=await load(f)}catch(e){var er=document.createElement('div');er.className='row';er.innerHTML='<div class="inf"><b></b><span class="bad">Ye image nahi khul payi</span></div>';er.querySelector('b').textContent=f.name;$('list').appendChild(er);continue}
+    for(var o of P.slice()){
+      var row=document.createElement('div');row.className='row';
+      row.innerHTML='<img alt=""><div class="inf"><b></b><span>Ban rahi hai…</span></div>';
+      var base=f.name.replace(/\.[^.]+$/,''),name=base+(P.length>1?'-'+o.kb+'kb':'')+'.webp';
+      row.querySelector('b').textContent=name;$('list').appendChild(row);
+      try{
+        var res=await compress(img,{kb:o.kb,mw:o.mw,nw:o.nw,qf:o.qf});
+        if(!res)throw 0;
+        var url=URL.createObjectURL(res.blob),over=res.blob.size>o.kb*1024;
+        row.querySelector('img').src=url;
+        row.querySelector('span').innerHTML=(f.size/1024).toFixed(0)+' KB → <b class="'+(over?'bad':'ok')+'" style="display:inline">'+(res.blob.size/1024).toFixed(1)+' KB</b> · '+res.w+'×'+res.h+(over?' (limit se zyada)':'');
+        var b=document.createElement('button');b.textContent='Download';
+        var item={name:name,url:url};results.push(item);b.onclick=function(it){return function(){save(it)}}(item);row.appendChild(b);
+      }catch(e){row.querySelector('span').innerHTML='<span class="bad">Nahi ban payi</span>'}
+    }
+  }
+  $('sum').textContent=results.length+' file(s) taiyaar';
+}
+renderP();
+var d=$('drop');
+d.onclick=function(){$('file').click()};
+$('file').onchange=function(){run(Array.from(this.files));this.value=''};
+['dragenter','dragover'].forEach(function(e){d.addEventListener(e,function(x){x.preventDefault();d.classList.add('on')})});
+['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(x){x.preventDefault();d.classList.remove('on')})});
+d.addEventListener('drop',function(e){run(Array.from(e.dataTransfer.files).filter(function(f){return /^image\//.test(f.type)}))});
+$('all').onclick=function(){results.forEach(function(r,i){setTimeout(function(){save(r)},i*300)})};
+})();
+</script>
+</body>
+</html>
